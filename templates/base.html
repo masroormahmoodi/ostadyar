@@ -1,0 +1,229 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سامانه آموزشی استادیار</title>
+
+    <!-- اعمال فوری تم ذخیره‌شده (پیش‌فرض: روشن/سفید) -->
+    <script>
+        (function () {
+            const savedTheme = localStorage.getItem('ostadyar-theme') || 'light';
+            document.documentElement.setAttribute('data-bs-theme', savedTheme);
+        })();
+    </script>
+
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=11">
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<div class="app-layout">
+    <!-- سایدبار شناور دسکتاپ -->
+    <aside class="sidebar d-none d-lg-flex flex-column">
+        <div class="sidebar-brand">
+            <span class="brand-badge"><i class="bi bi-mortarboard-fill"></i></span>
+            <div>
+                <div class="fw-bold fs-5 text-heading">استادیار</div>
+                <div class="small text-muted" style="font-size: 0.72rem;">سیستم مدیریت آموزش</div>
+            </div>
+        </div>
+
+        <div class="sidebar-user d-flex align-items-center gap-2">
+            {% if user.personal_photo %}
+                <img src="{{ user.personal_photo.url }}" alt="عکس" class="rounded-circle border" style="width: 42px; height: 42px; object-fit: cover;">
+            {% else %}
+                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 42px; height: 42px; background: var(--ice-soft); color: var(--ice);">
+                    {{ user.full_name|default:user.username|slice:":1" }}
+                </div>
+            {% endif %}
+            <div class="flex-grow-1 min-w-0">
+                <div class="fw-semibold text-truncate text-heading small">{{ user.full_name|default:user.username }}</div>
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                    <span class="badge bg-primary" style="font-size: 0.68rem;">
+                        {% if user.role == 'teacher' %}استاد{% elif user.role == 'student' %}دانشجو{% else %}مدیر{% endif %}
+                    </span>
+                    <span class="text-muted" style="font-size: 0.72rem;" dir="ltr">{{ user.national_code|default:user.login_code|default:'' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav flex-grow-1">
+            {% if user.role == 'admin' or user.is_superuser %}
+                <a href="{% url 'manager_dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'manager_dashboard' %}active{% endif %}">
+                    <i class="bi bi-grid-1x2"></i> پنل مدیریت کلاس‌ها
+                </a>
+            {% endif %}
+
+            {% if user.role == 'teacher' %}
+                <a href="{% url 'teacher_dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'teacher_dashboard' %}active{% endif %}">
+                    <i class="bi bi-columns-gap"></i> داشبورد و کلاس‌های من
+                </a>
+            {% elif user.role == 'student' %}
+                <a href="{% url 'student_dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'student_dashboard' %}active{% endif %}">
+                    <i class="bi bi-columns-gap"></i> داشبورد و کلاس‌های من
+                </a>
+            {% endif %}
+
+            <a href="{% url 'profile' %}" class="sidebar-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                <i class="bi bi-person-badge"></i> پروفایل و مدارک من
+            </a>
+
+            {% if course %}
+                <div class="sidebar-section-title">کلاس فعلی: {{ course.title|truncatechars:18 }}</div>
+                <a href="{% url 'course_detail' course.id %}?tab=main" class="sidebar-link {% if active_tab == 'main' %}active{% endif %}">
+                    <i class="bi bi-megaphone"></i> اعلانات و جزوات
+                </a>
+                <a href="{% url 'course_detail' course.id %}?tab=assignments" class="sidebar-link {% if active_tab == 'assignments' %}active{% endif %}">
+                    <i class="bi bi-journal-code"></i> تمرین‌ها و تکالیف
+                </a>
+                <a href="{% url 'course_detail' course.id %}?tab=exams" class="sidebar-link {% if active_tab == 'exams' %}active{% endif %}">
+                    <i class="bi bi-award"></i> میانترم و پایانترم
+                </a>
+                <a href="{% url 'course_detail' course.id %}?tab=chat" class="sidebar-link {% if active_tab == 'chat' %}active{% endif %}">
+                    <i class="bi bi-chat-dots"></i> چت با استاد
+                </a>
+                <a href="{% url 'course_detail' course.id %}?tab=students" class="sidebar-link {% if active_tab == 'students' %}active{% endif %}">
+                    <i class="bi bi-people"></i> دانشجویان کلاس
+                </a>
+                <a href="{% url 'course_detail' course.id %}?tab=attendance" class="sidebar-link {% if active_tab == 'attendance' %}active{% endif %}">
+                    <i class="bi bi-calendar-check"></i> حضور و غیاب
+                </a>
+            {% endif %}
+
+            {% if user.is_superuser %}
+                <div class="sidebar-section-title">تنظیمات سیستم</div>
+                <a href="/admin/" class="sidebar-link">
+                    <i class="bi bi-shield-lock"></i> پنل ادمین جنگو
+                </a>
+            {% endif %}
+        </nav>
+
+        <div class="p-3 border-top">
+            <a href="{% url 'logout' %}" class="btn btn-outline-theme w-100 btn-sm btn-pill d-flex align-items-center justify-content-center gap-2">
+                <i class="bi bi-box-arrow-right"></i> خروج از حساب
+            </a>
+        </div>
+    </aside>
+
+    <!-- محتوای اصلی -->
+    <div class="main-content">
+        <!-- نوار بالای شیشه‌ای -->
+        <div class="topbar-glass">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-outline-theme btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <span class="fw-bold text-heading d-lg-none">استادیار</span>
+                <span class="d-none d-lg-inline text-muted small">
+                    خوش آمدید، <strong class="text-heading">{{ user.full_name|default:user.username }}</strong>
+                </span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="تغییر تم">
+                    <i class="bi bi-moon-stars theme-icon"></i>
+                    <span class="theme-label d-none d-sm-inline">حالت شب</span>
+                </button>
+                <span class="status-pill d-none d-sm-inline-flex">
+                    <span class="status-dot"></span>
+                    سامانه فعال
+                </span>
+            </div>
+        </div>
+
+        {% if messages %}
+            {% for msg in messages %}
+            <div class="alert alert-{% if msg.tags == 'error' %}danger{% else %}{{ msg.tags }}{% endif %} alert-dismissible fade show">
+                {{ msg }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+<!-- منوی کشویی موبایل -->
+<div class="offcanvas offcanvas-start sidebar-mobile" tabindex="-1" id="mobileSidebar">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title fw-bold text-heading">استادیار</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column">
+        <nav class="sidebar-nav flex-grow-1">
+            {% if user.role == 'admin' or user.is_superuser %}
+                <a href="{% url 'manager_dashboard' %}" class="sidebar-link"><i class="bi bi-grid-1x2"></i> پنل مدیریت کلاس‌ها</a>
+            {% endif %}
+            {% if user.role == 'teacher' %}
+                <a href="{% url 'teacher_dashboard' %}" class="sidebar-link"><i class="bi bi-columns-gap"></i> داشبورد و کلاس‌های من</a>
+            {% elif user.role == 'student' %}
+                <a href="{% url 'student_dashboard' %}" class="sidebar-link"><i class="bi bi-columns-gap"></i> داشبورد و کلاس‌های من</a>
+            {% endif %}
+            <a href="{% url 'profile' %}" class="sidebar-link"><i class="bi bi-person-badge"></i> پروفایل و مدارک من</a>
+            {% if course %}
+                <div class="sidebar-section-title">کلاس فعلی</div>
+                <a href="{% url 'course_detail' course.id %}?tab=main" class="sidebar-link">اعلانات و جزوات</a>
+                <a href="{% url 'course_detail' course.id %}?tab=assignments" class="sidebar-link">تمرین‌ها</a>
+                <a href="{% url 'course_detail' course.id %}?tab=exams" class="sidebar-link">میانترم و پایانترم</a>
+                <a href="{% url 'course_detail' course.id %}?tab=chat" class="sidebar-link">چت با استاد</a>
+                <a href="{% url 'course_detail' course.id %}?tab=students" class="sidebar-link">دانشجویان</a>
+                <a href="{% url 'course_detail' course.id %}?tab=attendance" class="sidebar-link">حضور و غیاب</a>
+            {% endif %}
+        </nav>
+        <a href="{% url 'logout' %}" class="btn btn-outline-theme w-100 btn-sm btn-pill mt-3">خروج از حساب</a>
+    </div>
+</div>
+
+{% else %}
+<div class="container min-vh-100 d-flex flex-column justify-content-center py-5 position-relative">
+    <div class="position-absolute top-0 start-0 p-3">
+        <button type="button" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="تغییر تم">
+            <i class="bi bi-moon-stars theme-icon"></i>
+            <span class="theme-label">حالت شب</span>
+        </button>
+    </div>
+
+    {% if messages %}
+        <div class="mx-auto w-100" style="max-width: 440px;">
+            {% for msg in messages %}
+            <div class="alert alert-{% if msg.tags == 'error' %}danger{% else %}{{ msg.tags }}{% endif %}">{{ msg }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% block auth_content %}{% endblock %}
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function syncThemeButtons(theme) {
+        document.querySelectorAll('.theme-icon').forEach(icon => {
+            icon.className = theme === 'dark' ? 'bi bi-sun-fill theme-icon' : 'bi bi-moon-stars theme-icon';
+        });
+        document.querySelectorAll('.theme-label').forEach(label => {
+            label.textContent = theme === 'dark' ? 'حالت روز' : 'حالت شب';
+        });
+    }
+
+    function toggleTheme() {
+        const html = document.documentElement;
+        const current = html.getAttribute('data-bs-theme') || 'light';
+        const next = current === 'light' ? 'dark' : 'light';
+        html.setAttribute('data-bs-theme', next);
+        localStorage.setItem('ostadyar-theme', next);
+        syncThemeButtons(next);
+        window.dispatchEvent(new CustomEvent('themeChanged', { detail: { theme: next } }));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const current = document.documentElement.getAttribute('data-bs-theme') || 'light';
+        syncThemeButtons(current);
+    });
+</script>
+</body>
+</html>

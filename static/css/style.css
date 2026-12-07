@@ -1,0 +1,652 @@
+/* =========================================
+   پالت پیش‌فرض: تم روشن شیشه‌ای (اولویت سفید)
+   ========================================= */
+:root,
+[data-bs-theme="light"] {
+    --bg-deep: #f4f7fb;
+    --bg-gradient:
+        radial-gradient(circle at 15% 12%, rgba(56, 189, 248, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 85% 18%, rgba(99, 102, 241, 0.10) 0%, transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(14, 165, 233, 0.10) 0%, transparent 40%),
+        linear-gradient(160deg, #ffffff 0%, #f1f5f9 55%, #e8f1f8 100%);
+
+    --glass-bg: rgba(255, 255, 255, 0.78);
+    --glass-bg-strong: rgba(255, 255, 255, 0.90);
+    --glass-sub: rgba(241, 245, 249, 0.75);
+    --glass-hover: rgba(226, 232, 240, 0.7);
+    --glass-border: rgba(15, 23, 42, 0.08);
+    --glass-border-strong: rgba(14, 165, 233, 0.32);
+    --glass-shadow: 0 14px 36px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --glass-shadow-hover: 0 20px 42px rgba(14, 165, 233, 0.14);
+
+    --ice: #0284c7;
+    --ice-strong: #0369a1;
+    --ice-soft: rgba(14, 165, 233, 0.12);
+    --ice-glow: 0 6px 18px rgba(14, 165, 233, 0.22);
+    --btn-primary-bg: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+    --btn-primary-hover: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
+    --btn-primary-text: #ffffff;
+
+    --mint: #059669;
+    --mint-soft: rgba(16, 185, 129, 0.14);
+    --amber: #b45309;
+    --amber-soft: rgba(245, 158, 11, 0.16);
+    --danger: #dc2626;
+    --danger-soft: rgba(239, 68, 68, 0.14);
+
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --input-bg: rgba(255, 255, 255, 0.85);
+    --chat-bg: rgba(241, 245, 249, 0.75);
+    --chart-border: #ffffff;
+    --chart-legend: #334155;
+
+    --radius-xl: 24px;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --radius-pill: 999px;
+}
+
+/* =========================================
+   پالت دوم: تم تاریک شیشه‌ای (Dark Glassmorphism)
+   ========================================= */
+[data-bs-theme="dark"] {
+    --bg-deep: #091017;
+    --bg-gradient:
+        radial-gradient(circle at 18% 15%, rgba(56, 132, 194, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 82% 20%, rgba(24, 68, 107, 0.25) 0%, transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(125, 211, 252, 0.12) 0%, transparent 40%),
+        linear-gradient(160deg, #0b131c 0%, #070d13 55%, #0d1924 100%);
+
+    --glass-bg: rgba(18, 28, 38, 0.60);
+    --glass-bg-strong: rgba(15, 24, 34, 0.80);
+    --glass-sub: rgba(255, 255, 255, 0.045);
+    --glass-hover: rgba(255, 255, 255, 0.09);
+    --glass-border: rgba(255, 255, 255, 0.10);
+    --glass-border-strong: rgba(147, 213, 255, 0.30);
+    --glass-shadow: 0 18px 45px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --glass-shadow-hover: 0 22px 45px rgba(0, 0, 0, 0.50), 0 0 24px rgba(88, 180, 248, 0.14);
+
+    --ice: #8bd3ff;
+    --ice-strong: #58b4f8;
+    --ice-soft: rgba(139, 211, 255, 0.14);
+    --ice-glow: 0 0 24px rgba(107, 184, 245, 0.28);
+    --btn-primary-bg: linear-gradient(135deg, #8bd3ff 0%, #4b9fe8 100%);
+    --btn-primary-hover: linear-gradient(135deg, #a6dfff 0%, #5cb0f7 100%);
+    --btn-primary-text: #07131e;
+
+    --mint: #4ade80;
+    --mint-soft: rgba(74, 222, 128, 0.14);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.15);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.15);
+
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --input-bg: rgba(8, 15, 22, 0.55);
+    --chat-bg: rgba(8, 14, 21, 0.50);
+    --chart-border: rgba(15, 24, 34, 0.9);
+    --chart-legend: #cbd5e1;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+    background-color: var(--bg-deep);
+    background-image: var(--bg-gradient);
+    background-attachment: fixed;
+    color: var(--text-main);
+    min-height: 100vh;
+    margin: 0;
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* اسکرول‌بار ظریف */
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--glass-border);
+    border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--glass-border-strong);
+}
+
+/* =========================================
+   چیدمان کلی و سایدبار شناور شیشه‌ای
+   ========================================= */
+.app-layout {
+    display: flex;
+    min-height: 100vh;
+    padding: 16px;
+    gap: 18px;
+}
+
+.sidebar {
+    width: 268px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 16px;
+    height: calc(100vh - 32px);
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--glass-shadow);
+    overflow-y: auto;
+    color: var(--text-main);
+}
+
+.sidebar-mobile {
+    background: var(--glass-bg-strong) !important;
+    backdrop-filter: blur(24px);
+    border-left: 1px solid var(--glass-border);
+    color: var(--text-main);
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 1.35rem 1.2rem 1rem;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    background: var(--ice-soft);
+    border: 1px solid var(--glass-border-strong);
+    color: var(--ice);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.2rem;
+    box-shadow: var(--ice-glow);
+}
+
+.sidebar-user {
+    margin: 1rem 0.9rem;
+    padding: 0.85rem;
+    background: var(--glass-sub);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+}
+
+.sidebar-nav {
+    padding: 0.25rem 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.sidebar-section-title {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    padding: 0.85rem 0.75rem 0.25rem;
+    font-weight: 600;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 0.68rem 0.95rem;
+    border-radius: 13px;
+    font-weight: 500;
+    font-size: 0.9rem;
+    border: 1px solid transparent;
+    transition: all 0.22s ease;
+}
+
+.sidebar-link i {
+    font-size: 1.05rem;
+    opacity: 0.85;
+}
+
+.sidebar-link:hover {
+    background: var(--glass-hover);
+    color: var(--text-main);
+    border-color: var(--glass-border);
+}
+
+.sidebar-link.active {
+    background: var(--ice-soft);
+    color: var(--ice);
+    font-weight: 700;
+    border-color: var(--glass-border-strong);
+    box-shadow: var(--ice-glow);
+}
+
+.sidebar-link.active i {
+    color: var(--ice);
+    opacity: 1;
+}
+
+.main-content {
+    flex-grow: 1;
+    min-width: 0;
+    padding: 0 4px 2rem;
+}
+
+/* نوار شیشه‌ای بالای صفحه */
+.topbar-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    padding: 0.72rem 1.2rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: var(--glass-shadow);
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.35rem 0.9rem;
+    border-radius: var(--radius-pill);
+    background: var(--ice-soft);
+    border: 1px solid var(--glass-border-strong);
+    color: var(--ice);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--ice);
+    box-shadow: 0 0 8px var(--ice);
+}
+
+/* دکمه تغییر تم (روشن / تاریک) */
+.theme-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.38rem 0.9rem;
+    border-radius: var(--radius-pill);
+    background: var(--glass-sub);
+    border: 1px solid var(--glass-border);
+    color: var(--text-main);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.theme-toggle-btn:hover {
+    background: var(--glass-hover);
+    border-color: var(--glass-border-strong);
+    color: var(--ice);
+}
+
+/* =========================================
+   کارت‌های شیشه‌ای (Cards & Bento Tiles)
+   ========================================= */
+.card, .glass-panel {
+    background: var(--glass-bg) !important;
+    backdrop-filter: blur(22px) saturate(135%);
+    -webkit-backdrop-filter: blur(22px) saturate(135%);
+    border: 1px solid var(--glass-border) !important;
+    border-radius: var(--radius-xl) !important;
+    box-shadow: var(--glass-shadow) !important;
+    color: var(--text-main);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card:hover {
+    border-color: var(--glass-border-strong) !important;
+}
+
+.card-interactive:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--glass-shadow-hover) !important;
+}
+
+.glass-tile {
+    background: var(--glass-sub);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem 1.2rem;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.glass-tile:hover {
+    background: var(--glass-hover);
+    border-color: var(--glass-border-strong);
+}
+
+.metric-value {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--text-main);
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+}
+
+.metric-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.text-heading {
+    color: var(--text-main) !important;
+}
+
+.text-muted {
+    color: var(--text-muted) !important;
+}
+
+.text-primary {
+    color: var(--ice) !important;
+}
+
+/* هماهنگ‌سازی کلاس‌های قدیمی بوت‌استرپ در صفحات دیگر */
+.bg-white, .bg-light {
+    background: var(--glass-sub) !important;
+    color: var(--text-main) !important;
+}
+
+.text-dark {
+    color: var(--text-main) !important;
+}
+
+.border, .border-top, .border-bottom {
+    border-color: var(--glass-border) !important;
+}
+
+/* =========================================
+   دکمه‌ها (Buttons)
+   ========================================= */
+.btn {
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    padding: 0.55rem 1.2rem;
+    transition: all 0.22s ease;
+}
+
+.btn-pill {
+    border-radius: var(--radius-pill);
+}
+
+.btn-primary {
+    background: var(--btn-primary-bg);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--btn-primary-text) !important;
+    box-shadow: var(--ice-glow);
+}
+
+.btn-primary:hover {
+    background: var(--btn-primary-hover);
+    transform: translateY(-2px);
+    color: var(--btn-primary-text) !important;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border: none;
+    color: #ffffff !important;
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    border: none;
+    color: #ffffff !important;
+}
+
+.btn-outline-primary {
+    border: 1px solid var(--glass-border-strong);
+    color: var(--ice);
+    background: var(--ice-soft);
+}
+
+.btn-outline-primary:hover {
+    background: var(--ice);
+    color: var(--btn-primary-text);
+    border-color: var(--ice);
+}
+
+.btn-outline-secondary, .btn-outline-theme {
+    border: 1px solid var(--glass-border);
+    color: var(--text-main);
+    background: var(--glass-sub);
+}
+
+.btn-outline-secondary:hover, .btn-outline-theme:hover {
+    background: var(--glass-hover);
+    color: var(--text-main);
+    border-color: var(--glass-border-strong);
+}
+
+/* =========================================
+   ورودی‌ها و فرم‌ها (Inputs)
+   ========================================= */
+.form-control, .form-select {
+    background-color: var(--input-bg) !important;
+    border: 1px solid var(--glass-border) !important;
+    border-radius: var(--radius-md);
+    padding: 0.65rem 1rem;
+    color: var(--text-main) !important;
+    transition: all 0.2s ease;
+}
+
+.form-control::placeholder {
+    color: var(--text-muted);
+    opacity: 0.75;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--ice) !important;
+    box-shadow: 0 0 0 4px var(--ice-soft) !important;
+}
+
+/* =========================================
+   تب‌ها (Tabs)
+   ========================================= */
+.nav-tabs {
+    border-bottom: none;
+    background: var(--glass-bg);
+    backdrop-filter: blur(18px);
+    border: 1px solid var(--glass-border);
+    padding: 0.45rem;
+    border-radius: 16px;
+    gap: 0.35rem;
+    margin-bottom: 1.4rem !important;
+    box-shadow: var(--glass-shadow);
+}
+
+.nav-tabs .nav-link {
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+    padding: 0.6rem 1.1rem;
+    transition: all 0.2s ease;
+}
+
+.nav-tabs .nav-link:hover {
+    background: var(--glass-hover);
+    color: var(--text-main);
+}
+
+.nav-tabs .nav-link.active {
+    background: var(--btn-primary-bg) !important;
+    color: var(--btn-primary-text) !important;
+    border-color: transparent !important;
+    box-shadow: var(--ice-glow);
+}
+
+/* =========================================
+   برچسب‌ها (Badges) و پیام‌ها (Alerts)
+   ========================================= */
+.badge {
+    padding: 0.48em 0.88em;
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    font-size: 0.76rem;
+}
+
+.badge.bg-primary, .badge.bg-light {
+    background: var(--ice-soft) !important;
+    color: var(--ice) !important;
+    border: 1px solid var(--glass-border-strong) !important;
+}
+
+.badge.bg-success {
+    background: var(--mint-soft) !important;
+    color: var(--mint) !important;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.badge.bg-warning {
+    background: var(--amber-soft) !important;
+    color: var(--amber) !important;
+    border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.badge.bg-secondary {
+    background: var(--glass-sub) !important;
+    color: var(--text-main) !important;
+    border: 1px solid var(--glass-border);
+}
+
+.alert {
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    color: var(--text-main);
+}
+
+.alert-success {
+    border-color: rgba(16, 185, 129, 0.3);
+    background: var(--mint-soft);
+    color: var(--mint);
+}
+
+.alert-danger {
+    border-color: rgba(239, 68, 68, 0.3);
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+.alert-warning {
+    border-color: rgba(245, 158, 11, 0.3);
+    background: var(--amber-soft);
+    color: var(--amber);
+}
+
+/* =========================================
+   جداول (Tables)
+   ========================================= */
+.table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--text-main);
+    border-collapse: separate;
+    border-spacing: 0 8px;
+}
+
+.table thead th {
+    border: none;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.82rem;
+    padding: 0.7rem 1rem;
+}
+
+.table tbody tr {
+    background: var(--glass-sub);
+    transition: background 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background: var(--glass-hover);
+}
+
+.table tbody td {
+    border-top: 1px solid var(--glass-border);
+    border-bottom: 1px solid var(--glass-border);
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+}
+
+.table tbody td:first-child {
+    border-right: 1px solid var(--glass-border);
+    border-top-right-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+.table tbody td:last-child {
+    border-left: 1px solid var(--glass-border);
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+}
+
+/* =========================================
+   باکس چت با استاد
+   ========================================= */
+.chat-box {
+    height: 380px;
+    overflow-y: auto;
+    background: var(--chat-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.chat-bubble {
+    max-width: 75%;
+    padding: 0.72rem 1rem;
+    border-radius: 16px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.chat-bubble.mine {
+    align-self: flex-start;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+    font-weight: 500;
+    border-bottom-right-radius: 4px;
+}
+
+.chat-bubble.theirs {
+    align-self: flex-end;
+    background: var(--glass-bg-strong);
+    color: var(--text-main);
+    border: 1px solid var(--glass-border);
+    border-bottom-left-radius: 4px;
+}
+
+@media (max-width: 991.98px) {
+    .app-layout {
+        padding: 12px;
+        flex-direction: column;
+    }
+}

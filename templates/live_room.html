@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+{% block content %}
+<!-- نوار بالای کلاس زنده و لینک گوگل میت -->
+<div class="card border-0 shadow-sm p-3 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <span class="badge bg-success me-2">کلاس زنده فعال</span>
+            <strong class="fs-5">{{ session.title }}</strong>
+            <span class="text-muted small ms-2">({{ session.course.title }})</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {% if session.meet_link %}
+            <a href="{{ session.meet_link }}" target="_blank" class="btn btn-primary btn-sm fw-bold">
+                ورود به کلاس در Google Meet
+            </a>
+            {% endif %}
+            <a href="{% url 'course_detail' session.course.id %}" class="btn btn-outline-secondary btn-sm">بازگشت به درس</a>
+            {% if user.role == 'teacher' %}
+            <form method="post" action="{% url 'end_session' session.id %}" class="d-inline" onsubmit="return confirm('آیا از پایان جلسه مطمئن هستید؟');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">پایان جلسه</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- بخش وایت‌برد تدریس -->
+<div class="card border-0 shadow-sm p-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h6 class="fw-bold mb-0">
+            وایت‌برد تدریس آنلاین
+            {% if user.role == 'teacher' %}
+                <span class="text-muted small fw-normal">(در گوگل میت روی Present / Share Screen بزنید و این تب را به اشتراک بگذارید)</span>
+            {% endif %}
+        </h6>
+        <div class="d-flex flex-wrap gap-1 align-items-center">
+            <button type="button" class="btn btn-sm btn-primary" id="toolDraw">قلم</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="toolSelect">انتخاب/جابه‌جایی</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="toolLine">خط صاف</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="toolRect">مستطیل</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="toolCircle">دایره</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="toolText">متن</button>
+
+            <input type="color" id="wbColor" value="#1e293b" class="form-control form-control-color form-control-sm" title="رنگ قلم" style="width: 38px;">
+            <select id="wbWidth" class="form-select form-select-sm" style="width: 85px;" title="ضخامت">
+                <option value="2">نازک</option>
+                <option value="4" selected>متوسط</option>
+                <option value="8">ضخیم</option>
+                <option value="16">هایلایتر</option>
+            </select>
+
+            <button type="button" class="btn btn-sm btn-outline-dark" id="toggleGrid">شطرنجی</button>
+            <button type="button" class="btn btn-sm btn-outline-warning text-dark" id="wbUndo">بازگشت</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="wbDeleteSelected">حذف انتخاب‌شده</button>
+            <button type="button" class="btn btn-sm btn-danger" id="wbClear">پاک کردن همه</button>
+            <button type="button" class="btn btn-sm btn-success" id="wbDownload">دانلود عکس تخته</button>
+        </div>
+    </div>
+
+    <div id="wbWrapper" class="border rounded-4 overflow-hidden bg-white position-relative" style="width: 100%; height: 68vh;">
+        <canvas id="wbCanvas"></canvas>
+    </div>
+</div>
+
+<style>
+    .wb-grid {
+        background-color: #ffffff !important;
+        background-image:
+            linear-gradient(to right, #e2e8f0 1px, transparent 1px),
+            linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+        background-size: 28px 28px;
+    }
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+<script>
+    const wrapper = document.getElementById('wbWrapper');
+    const canvas = new fabric.Canvas('wbCanvas', {
+        isDrawingMode: true,
+        width: wrapper.clientWidth,
+        height: wrapper.clientHeight,
+        backgroundColor: '#ffffff'
+    });
+
+    const colorInput = document.getElementById('wbColor');
+    const widthInput = document.getElementById('wbWidth');
+    let gridEnabled = false;
+    let history = [];
+    let isRestoring = false;
+
+    function updateBrush() {
+        canvas.freeDrawingBrush.color = colorInput.value;
+        canvas.freeDrawingBrush.width = parseInt(widthInput.value, 10);
+    }
+    updateBrush();
+
+    function saveHistory() {
+        if (!isRestoring) {
+            history.push(JSON.stringify(canvas));
+            if (history.length > 30) history.shift();
+        }
+    }
+    saveHistory();
+    canvas.on('object:added', saveHistory);
+    canvas.on('object:modified', saveHistory);
+    canvas.on('object:removed', saveHistory);
+
+    colorInput.addEventListener('change', updateBrush);
+    widthInput.addEventListener('change', updateBrush);
+
+    document.getElementById('toolDraw').addEventListener('click', () => {
+        canvas.isDrawingMode = true;
+        updateBrush();
+    });
+
+    document.getElementById('toolSelect').addEventListener('click', () => {
+        canvas.isDrawingMode = false;
+    });
+
+    document.getElementById('toolLine').addEventListener('click', () => {
+        canvas.isDrawingMode = false;
+        const line = new fabric.Line([80, 80, 260, 80], {
+            stroke: colorInput.value,
+            strokeWidth: parseInt(widthInput.value, 10)
+        });
+        canvas.add(line);
+        canvas.setActiveObject(line);
+    });
+
+    document.getElementById('toolRect').addEventListener('click', () => {
+        canvas.isDrawingMode = false;
+        const rect = new fabric.Rect({
+            left: 100, top: 100, width: 150, height: 90,
+            fill: 'transparent',
+            stroke: colorInput.value,
+            strokeWidth: parseInt(widthInput.value, 10)
+        });
+        canvas.add(rect);
+        canvas.setActiveObject(rect);
+    });
+
+    document.getElementById('toolCircle').addEventListener('click', () => {
+        canvas.isDrawingMode = false;
+        const circle = new fabric.Circle({
+            left: 120, top: 120, radius: 55,
+            fill: 'transparent',
+            stroke: colorInput.value,
+            strokeWidth: parseInt(widthInput.value, 10)
+        });
+        canvas.add(circle);
+        canvas.setActiveObject(circle);
+    });
+
+    document.getElementById('toolText').addEventListener('click', () => {
+        canvas.isDrawingMode = false;
+        const text = new fabric.IText('متن خود را بنویسید', {
+            left: 140, top: 140,
+            fontFamily: 'Vazirmatn, Tahoma',
+            fontSize: 24,
+            fill: colorInput.value
+        });
+        canvas.add(text);
+        canvas.setActiveObject(text);
+    });
+
+    document.getElementById('toggleGrid').addEventListener('click', () => {
+        gridEnabled = !gridEnabled;
+        if (gridEnabled) {
+            wrapper.classList.add('wb-grid');
+            canvas.setBackgroundColor(null, canvas.renderAll.bind(canvas));
+        } else {
+            wrapper.classList.remove('wb-grid');
+            canvas.setBackgroundColor('#ffffff', canvas.renderAll.bind(canvas));
+        }
+    });
+
+    document.getElementById('wbUndo').addEventListener('click', () => {
+        if (history.length > 1) {
+            isRestoring = true;
+            history.pop();
+            canvas.loadFromJSON(history[history.length - 1], () => {
+                canvas.renderAll();
+                isRestoring = false;
+            });
+        }
+    });
+
+    document.getElementById('wbDeleteSelected').addEventListener('click', () => {
+        const active = canvas.getActiveObjects();
+        if (active.length) {
+            active.forEach(obj => canvas.remove(obj));
+            canvas.discardActiveObject().renderAll();
+        }
+    });
+
+    document.getElementById('wbClear').addEventListener('click', () => {
+        if (confirm('کل تخته پاک شود؟')) {
+            canvas.clear();
+            canvas.setBackgroundColor(gridEnabled ? null : '#ffffff', canvas.renderAll.bind(canvas));
+            saveHistory();
+        }
+    });
+
+    document.getElementById('wbDownload').addEventListener('click', () => {
+        const prevBg = canvas.backgroundColor;
+        canvas.setBackgroundColor('#ffffff', () => {
+            const link = document.createElement('a');
+            link.download = 'ostadyar-whiteboard.png';
+            link.href = canvas.toDataURL({ format: 'png', quality: 1 });
+            link.click();
+            canvas.setBackgroundColor(prevBg, canvas.renderAll.bind(canvas));
+        });
+    });
+
+    window.addEventListener('resize', () => {
+        canvas.setWidth(wrapper.clientWidth);
+        canvas.setHeight(wrapper.clientHeight);
+        canvas.renderAll();
+    });
+</script>
+{% endblock %}

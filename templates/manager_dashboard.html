@@ -1,0 +1,308 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">پنل مدیریت مسئول کلاس‌ها</h3>
+        <p class="text-muted small mb-0">مدیریت یکپارچه تمامی کلاس‌ها، اساتید، دانشجویان و نمرات سامانه استادیار</p>
+    </div>
+    {% if user.is_superuser %}
+    <a href="/admin/" class="btn btn-outline-primary btn-sm">ورود به پنل فنی جنگو</a>
+    {% endif %}
+</div>
+
+<!-- کارت‌های آمار کل سامانه -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm p-3 text-center">
+            <div class="text-muted small mb-1">تعداد کل کلاس‌ها</div>
+            <div class="fs-2 fw-bold text-primary">{{ courses.count }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm p-3 text-center">
+            <div class="text-muted small mb-1">تعداد کل اساتید</div>
+            <div class="fs-2 fw-bold text-success">{{ teachers.count }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm p-3 text-center">
+            <div class="text-muted small mb-1">تعداد کل دانشجویان</div>
+            <div class="fs-2 fw-bold text-warning">{{ students.count }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- تب‌های پنل مدیریت -->
+<ul class="nav nav-tabs mb-4" role="tablist">
+    <li class="nav-item">
+        <button class="nav-link fw-bold {% if active_tab == 'courses' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#mgr-courses" type="button">
+            مدیریت کلاس‌ها ({{ courses.count }})
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link fw-bold {% if active_tab == 'grades' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#mgr-grades" type="button">
+            نمرات دانشجویان
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link fw-bold {% if active_tab == 'users' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#mgr-users" type="button">
+            مدیریت اساتید و دانشجویان
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+
+    <!-- تب ۱: مدیریت همه کلاس‌ها (ایجاد، ورود، حذف) -->
+    <div class="tab-pane fade {% if active_tab == 'courses' %}show active{% endif %}" id="mgr-courses">
+        <!-- فرم ایجاد کلاس جدید -->
+        <div class="card border-0 shadow-sm p-3 mb-4">
+            <h5 class="fw-bold mb-3">ایجاد کلاس جدید</h5>
+            <form method="post" class="row g-2 align-items-end">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_course">
+                <div class="col-md-4">
+                    <label class="form-label small text-muted">عنوان درس</label>
+                    <input type="text" name="title" class="form-control form-control-sm" placeholder="مثلاً: برنامه‌نویسی پایتون" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">انتخاب استاد</label>
+                    <select name="teacher_id" class="form-select form-select-sm" required>
+                        <option value="">-- انتخاب استاد --</option>
+                        {% for t in teachers %}
+                        <option value="{{ t.id }}">{{ t.full_name|default:t.username }} ({{ t.national_code|default:t.login_code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">توضیحات (اختیاری)</label>
+                    <input type="text" name="description" class="form-control form-control-sm" placeholder="توضیح کوتاه...">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">+ ساخت کلاس</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- جدول همه کلاس‌ها -->
+        <div class="card border-0 shadow-sm p-3">
+            <h5 class="fw-bold mb-3">لیست تمامی کلاس‌های سامانه</h5>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>عنوان کلاس</th>
+                            <th>استاد</th>
+                            <th>کد دعوت</th>
+                            <th>تعداد دانشجو</th>
+                            <th class="text-end">مدیریت و عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in courses %}
+                        <tr>
+                            <td class="fw-bold">{{ c.title }}</td>
+                            <td>{{ c.teacher.full_name|default:c.teacher.username }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ c.join_code }}</span></td>
+                            <td><span class="badge bg-primary">{{ c.students.count }} نفر</span></td>
+                            <td class="text-end">
+                                <a href="{% url 'course_detail' c.id %}" class="btn btn-sm btn-outline-primary">ورود و مدیریت کامل</a>
+                                <form method="post" action="{% url 'delete_course' c.id %}" class="d-inline" onsubmit="return confirm('آیا از حذف کامل کلاس «{{ c.title }}» مطمئن هستید؟');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">حذف</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">هنوز هیچ کلاسی ایجاد نشده است.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- تب ۲: گزارش جامع نمرات دانشجویان -->
+    <div class="tab-pane fade {% if active_tab == 'grades' %}show active{% endif %}" id="mgr-grades">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h5 class="fw-bold mb-0">گزارش جامع نمرات دانشجویان</h5>
+                <form method="get" class="d-flex gap-2">
+                    <input type="hidden" name="tab" value="grades">
+                    <select name="course_filter" class="form-select form-select-sm" style="min-width: 200px;" onchange="this.form.submit()">
+                        <option value="">همه کلاس‌ها</option>
+                        {% for c in courses %}
+                        <option value="{{ c.id }}" {% if selected_course_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.title }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>دانشجو</th>
+                            <th>کد ملی</th>
+                            <th>درس</th>
+                            <th>میانگین تمرین</th>
+                            <th>میانترم</th>
+                            <th>پایانترم</th>
+                            <th>جمع امتحان</th>
+                            <th class="text-end">ویرایش</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in all_grades %}
+                        <tr>
+                            <td class="fw-semibold">{{ item.grade.student.full_name|default:item.grade.student.username }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ item.grade.student.national_code|default:item.grade.student.login_code }}</span></td>
+                            <td>{{ item.grade.course.title }}</td>
+                            <td>{{ item.assign_avg|default:"-" }}</td>
+                            <td>{{ item.grade.midterm_score|default:"-" }}</td>
+                            <td>{{ item.grade.final_score|default:"-" }}</td>
+                            <td>
+                                {% if item.grade.total_score is not None %}
+                                    <span class="badge bg-success">{{ item.grade.total_score }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">ثبت نشده</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <a href="{% url 'course_detail' item.grade.course.id %}?tab=exams" class="btn btn-sm btn-outline-primary py-0">ویرایش نمره</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="8" class="text-center text-muted py-3">هنوز نمره‌ای ثبت نشده است. برای ثبت نمره، از تب «مدیریت کلاس‌ها» وارد کلاس مورد نظر شوید.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- تب ۳: مدیریت اساتید و دانشجویان -->
+    <div class="tab-pane fade {% if active_tab == 'users' %}show active{% endif %}" id="mgr-users">
+        <!-- فرم ثبت سریع استاد یا دانشجو -->
+        <div class="card border-0 shadow-sm p-3 mb-4">
+            <h5 class="fw-bold mb-3">ثبت سریع استاد یا دانشجوی جدید</h5>
+            <form method="post" action="{% url 'manager_create_user' %}" enctype="multipart/form-data" class="row g-2 align-items-end">
+                {% csrf_token %}
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">نام و نام خانوادگی</label>
+                    <input type="text" name="full_name" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">کد ملی (کد ورود)</label>
+                    <input type="text" name="national_code" maxlength="10" class="form-control form-control-sm" dir="ltr" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">نقش</label>
+                    <select name="role" class="form-select form-select-sm">
+                        <option value="student">دانشجو</option>
+                        <option value="teacher">استاد</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">عکس پرسنلی</label>
+                    <input type="file" name="personal_photo" accept="image/*" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">عکس شناسنامه</label>
+                    <input type="file" name="birth_certificate_photo" accept="image/*" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-success btn-sm w-100">ثبت</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="row g-4">
+            <!-- لیست اساتید -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm p-3 h-100">
+                    <h6 class="fw-bold mb-3">لیست اساتید ({{ teachers.count }} نفر)</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>نام</th>
+                                    <th>کد ملی</th>
+                                    <th>وضعیت</th>
+                                    <th class="text-end">عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for t in teachers %}
+                                <tr>
+                                    <td class="fw-semibold">{{ t.full_name|default:t.username }}</td>
+                                    <td><span class="badge bg-light text-dark border">{{ t.national_code|default:t.login_code }}</span></td>
+                                    <td>
+                                        {% if t.is_active %}<span class="badge bg-success">فعال</span>{% else %}<span class="badge bg-danger">غیرفعال</span>{% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <form method="post" action="{% url 'manager_toggle_user' t.id %}" class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary py-0">
+                                                {% if t.is_active %}غیرفعال{% else %}فعال{% endif %}
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted py-2">استادی ثبت نشده است.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- لیست دانشجویان -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm p-3 h-100">
+                    <h6 class="fw-bold mb-3">لیست دانشجویان ({{ students.count }} نفر)</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>نام</th>
+                                    <th>کد ملی</th>
+                                    <th>مدارک</th>
+                                    <th class="text-end">عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for st in students %}
+                                <tr>
+                                    <td class="fw-semibold">{{ st.full_name|default:st.username }}</td>
+                                    <td><span class="badge bg-light text-dark border">{{ st.national_code|default:st.login_code }}</span></td>
+                                    <td>
+                                        {% if st.birth_certificate_photo %}
+                                            <a href="{{ st.birth_certificate_photo.url }}" target="_blank" class="btn btn-sm btn-outline-primary py-0">شناسنامه</a>
+                                        {% else %}
+                                            <span class="text-muted small">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <form method="post" action="{% url 'manager_toggle_user' st.id %}" class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary py-0">
+                                                {% if st.is_active %}غیرفعال{% else %}فعال{% endif %}
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted py-2">دانشجویی ثبت نشده است.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

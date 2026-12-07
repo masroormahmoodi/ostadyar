@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-7 d-flex flex-column gap-4">
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 text-heading">عضویت سریع در کلاس</h5>
+                <span class="badge bg-primary">کد ۸ رقمی</span>
+            </div>
+            <form method="post" action="{% url 'join_course' %}" class="d-flex flex-column flex-sm-row gap-2">
+                {% csrf_token %}
+                <input type="text" name="join_code" class="form-control" placeholder="کد دعوت دریافتی از استاد را وارد کنید" dir="ltr" required>
+                <button type="submit" class="btn btn-primary btn-pill px-4 flex-shrink-0">عضویت در کلاس</button>
+            </form>
+        </div>
+
+        <div class="card p-4 flex-grow-1">
+            <h6 class="text-muted mb-3">خلاصه وضعیت تحصیلی</h6>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <div class="glass-tile h-100">
+                        <div class="metric-label mb-1">معدل کل دروس</div>
+                        <div class="metric-value text-primary">{{ avg_score }}</div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="glass-tile h-100">
+                        <div class="metric-label mb-1">تعداد کلاس‌های فعال</div>
+                        <div class="metric-value">{{ courses.count }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نمودار حلقه‌ای نمرات -->
+    <div class="col-lg-5">
+        <div class="card p-4 h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold mb-0 text-heading">نمودار عملکرد دروس</h5>
+                <span class="small text-muted">میانگین هر درس</span>
+            </div>
+            {% if chart_values %}
+                <div class="my-auto py-2" style="position: relative; height: 220px;">
+                    <canvas id="gradesDonutChart"></canvas>
+                </div>
+            {% else %}
+                <div class="glass-tile text-center text-muted my-auto py-5 small">
+                    پس از ثبت اولین نمره توسط استاد، نمودار شما اینجا نمایش داده می‌شود.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- کارنامه تفکیکی هر درس -->
+<div class="card p-4 mb-4">
+    <h5 class="fw-bold text-heading mb-3">کارنامه تفکیکی دروس</h5>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>نام درس</th>
+                    <th>میانگین تمرین‌ها</th>
+                    <th>میانترم</th>
+                    <th>پایانترم</th>
+                    <th>جمع امتحان</th>
+                    <th>میانگین نهایی</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in course_grades %}
+                <tr>
+                    <td class="fw-semibold text-heading">{{ item.course.title }}</td>
+                    <td>{{ item.assign_avg|default:"—" }}</td>
+                    <td>{{ item.midterm|default:"—" }}</td>
+                    <td>{{ item.final|default:"—" }}</td>
+                    <td>{{ item.exam_total|default:"—" }}</td>
+                    <td>
+                        {% if item.course_avg is not None %}
+                            <span class="badge bg-primary">{{ item.course_avg }}</span>
+                        {% else %}
+                            <span class="text-muted small">ثبت نشده</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">هنوز در کلاسی عضو نشده‌اید.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- کارت کلاس‌های من -->
+<h5 class="fw-bold text-heading mb-3">کلاس‌های من</h5>
+<div class="row g-3">
+    {% for course in courses %}
+    <div class="col-md-4">
+        <div class="card card-interactive p-4 h-100 d-flex flex-column">
+            <h5 class="fw-bold text-heading mb-1">{{ course.title }}</h5>
+            <p class="small text-muted mb-4">
+                <i class="bi bi-person me-1"></i> استاد: {{ course.teacher.full_name|default:course.teacher.username }}
+            </p>
+            <a href="{% url 'course_detail' course.id %}" class="btn btn-outline-primary btn-pill btn-sm mt-auto w-100">
+                ورود به کلاس <i class="bi bi-arrow-left ms-1"></i>
+            </a>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card p-4 text-center text-muted">
+            در هیچ کلاسی عضو نیستید. کد ۸ رقمی را از استاد بگیرید و در کادر بالا وارد کنید.
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if chart_values %}
+{{ chart_labels|json_script:"chart-labels-data" }}
+{{ chart_values|json_script:"chart-values-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const labels = JSON.parse(document.getElementById('chart-labels-data').textContent);
+    const values = JSON.parse(document.getElementById('chart-values-data').textContent);
+
+    function getChartColors() {
+        const styles = getComputedStyle(document.documentElement);
+        return {
+            border: styles.getPropertyValue('--chart-border').trim() || '#ffffff',
+            legend: styles.getPropertyValue('--chart-legend').trim() || '#334155'
+        };
+    }
+
+    const initialColors = getChartColors();
+    const donutChart = new Chart(document.getElementById('gradesDonutChart'), {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: values,
+                backgroundColor: ['#0ea5e9', '#3b82f6', '#38bdf8', '#10b981', '#818cf8', '#f59e0b'],
+                borderColor: initialColors.border,
+                borderWidth: 3,
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: {
+                legend: {
+                    position: 'left',
+                    labels: {
+                        color: initialColors.legend,
+                        font: { family: 'Vazirmatn', size: 12 },
+                        usePointStyle: true,
+                        padding: 14
+                    }
+                }
+            }
+        }
+    });
+
+    window.addEventListener('themeChanged', () => {
+        const colors = getChartColors();
+        donutChart.data.datasets[0].borderColor = colors.border;
+        donutChart.options.plugins.legend.labels.color = colors.legend;
+        donutChart.update();
+    });
+</script>
+{% endif %}
+{% endblock %}

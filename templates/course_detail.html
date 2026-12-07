@@ -1,0 +1,615 @@
+{% extends 'base.html' %}
+{% block content %}
+<!-- هدر کلاس -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">{{ course.title }}</h3>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="badge bg-light text-dark border">استاد: <strong>{{ course.teacher.full_name|default:course.teacher.username }}</strong></span>
+            <span class="badge bg-light text-dark border">کد دعوت کلاس: <strong class="text-primary">{{ course.join_code }}</strong></span>
+            <span class="badge bg-primary">تعداد دانشجویان: {{ students_count }} نفر</span>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        {% if can_manage %}
+            {% if active_session %}
+                <a href="{% url 'live_room' active_session.id %}" class="btn btn-danger">ادامه کلاس زنده فعال</a>
+            {% else %}
+                <button class="btn btn-danger" type="button" data-bs-toggle="collapse" data-bs-target="#startMeetForm">
+                    شروع کلاس زنده (Google Meet)
+                </button>
+            {% endif %}
+            <form method="post" action="{% url 'delete_course' course.id %}" class="d-inline" onsubmit="return confirm('آیا مطمئن هستید؟ با حذف کلاس، تمام جزوات، تمرین‌ها و نمرات این کلاس پاک می‌شوند!');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">حذف کلاس</button>
+            </form>
+        {% elif active_session %}
+            <a href="{% url 'live_room' active_session.id %}" class="btn btn-success">ورود به کلاس زنده در حال برگزاری</a>
+        {% else %}
+            <span class="badge bg-secondary p-2">کلاس زنده‌ای در حال برگزاری نیست</span>
+        {% endif %}
+    </div>
+</div>
+
+<!-- فرم کشویی شروع کلاس گوگل میت -->
+{% if can_manage and not active_session %}
+<div class="collapse mb-4" id="startMeetForm">
+    <div class="card border-0 shadow-sm p-3 bg-light border-start border-danger border-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h6 class="fw-bold mb-0">راه‌اندازی کلاس زنده با گوگل میت</h6>
+            <a href="https://meet.google.com/new" target="_blank" class="btn btn-sm btn-outline-success fw-bold">
+                ۱. ساخت لینک جدید در Google Meet
+            </a>
+        </div>
+        <form method="post" action="{% url 'start_session' course.id %}" class="row g-2">
+            {% csrf_token %}
+            <div class="col-md-4">
+                <input type="text" name="title" class="form-control form-control-sm" placeholder="عنوان جلسه (مثلاً: جلسه چهارم)" required>
+            </div>
+            <div class="col-md-6">
+                <input type="url" name="meet_link" class="form-control form-control-sm" placeholder="۲. لینک گوگل میت را اینجا پیست کنید (https://meet.google.com/...)" required>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-danger w-100 fw-bold">شروع کلاس</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- منوی تب‌ها -->
+<ul class="nav nav-tabs mb-4" id="courseTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-bold {% if active_tab == 'main' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#main-pane" type="button" role="tab">
+            اعلانات و جزوات
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-bold {% if active_tab == 'assignments' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#assignments-pane" type="button" role="tab">
+            تمرین‌ها <span class="badge bg-secondary ms-1">{{ assignments.count }}</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-bold {% if active_tab == 'exams' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#exams-pane" type="button" role="tab">
+            میانترم و پایانترم
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-bold {% if active_tab == 'chat' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#chat-pane" type="button" role="tab">
+            چت با استاد
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-bold {% if active_tab == 'students' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#students-pane" type="button" role="tab">
+            دانشجویان <span class="badge bg-primary ms-1">{{ students_count }}</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-bold {% if active_tab == 'attendance' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#attendance-pane" type="button" role="tab">
+            حضور و غیاب
+        </button>
+    </li>
+</ul>
+
+<!-- محتوای تب‌ها -->
+<div class="tab-content" id="courseTabsContent">
+
+    <!-- تب ۱: اعلانات و جزوات -->
+    <div class="tab-pane fade {% if active_tab == 'main' %}show active{% endif %}" id="main-pane" role="tabpanel">
+        <div class="card border-0 shadow-sm p-3 mb-4 border-start border-warning border-4">
+            <h5 class="fw-bold mb-3">تابلوی اعلانات کلاس</h5>
+            {% if can_manage %}
+            <form method="post" action="{% url 'create_announcement' course.id %}" class="mb-3 p-2 bg-light rounded">
+                {% csrf_token %}
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <input type="text" name="title" class="form-control form-control-sm" placeholder="عنوان اعلان (مثلاً: تغییر ساعت کلاس)" required>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" name="content" class="form-control form-control-sm" placeholder="متن کامل اعلان برای دانشجویان..." required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-sm btn-warning w-100 fw-bold">انتشار اعلان</button>
+                    </div>
+                </div>
+            </form>
+            {% endif %}
+
+            {% for ann in announcements %}
+            <div class="alert alert-warning bg-warning-subtle border-0 d-flex justify-content-between align-items-start mb-2 py-2">
+                <div>
+                    <strong class="d-block">{{ ann.title }}</strong>
+                    <span class="small">{{ ann.content }}</span>
+                    <div class="text-muted" style="font-size: 0.75rem;">تاریخ انتشار: {{ ann.created_at|date:"Y/m/d - H:i" }}</div>
+                </div>
+                {% if can_manage %}
+                <form method="post" action="{% url 'delete_announcement' ann.id %}" class="ms-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">حذف</button>
+                </form>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">هنوز اعلانی برای این کلاس ثبت نشده است.</p>
+            {% endfor %}
+        </div>
+
+        <div class="card border-0 shadow-sm p-3">
+            <h5 class="fw-bold mb-3">جزوات و فایل‌های آموزشی</h5>
+            {% if can_manage %}
+            <form method="post" action="{% url 'upload_material' course.id %}" enctype="multipart/form-data" class="mb-3 p-2 bg-light rounded">
+                {% csrf_token %}
+                <div class="row g-2">
+                    <div class="col-md-5">
+                        <input type="text" name="title" class="form-control form-control-sm" placeholder="عنوان جزوه یا فایل" required>
+                    </div>
+                    <div class="col-md-5">
+                        <input type="file" name="file" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">بارگذاری</button>
+                    </div>
+                </div>
+            </form>
+            {% endif %}
+            <ul class="list-group list-group-flush">
+                {% for m in materials %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <span>{{ m.title }}</span>
+                    <a href="{{ m.file.url }}" target="_blank" class="btn btn-sm btn-outline-secondary">دانلود</a>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted px-0">جزوه‌ای بارگذاری نشده است.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- تب ۲: تمرین‌ها و نمرات -->
+    <div class="tab-pane fade {% if active_tab == 'assignments' %}show active{% endif %}" id="assignments-pane" role="tabpanel">
+        <div class="card border-0 shadow-sm p-3">
+            <h5 class="fw-bold mb-3">تمرین‌ها و نمرات</h5>
+            {% if can_manage %}
+            <form method="post" action="{% url 'create_assignment' course.id %}" class="mb-4 p-3 bg-light rounded">
+                {% csrf_token %}
+                <h6 class="fw-bold mb-2 small text-primary">تعریف تمرین جدید</h6>
+                <div class="row g-2">
+                    <div class="col-md-5">
+                        <input type="text" name="title" class="form-control form-control-sm" placeholder="عنوان تمرین" required>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="datetime-local" name="deadline" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" name="max_score" class="form-control form-control-sm" value="20" placeholder="سقف نمره">
+                    </div>
+                    <div class="col-md-1">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">ثبت</button>
+                    </div>
+                </div>
+            </form>
+            {% endif %}
+
+            {% for a in assignments %}
+            <div class="border rounded p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <strong class="fs-6">{{ a.title }}</strong>
+                    <span class="badge bg-secondary">سقف نمره: {{ a.max_score }}</span>
+                </div>
+                <div class="small text-muted mb-2">مهلت فعلی ارسال: {{ a.deadline|date:"Y/m/d - H:i" }}</div>
+
+                {% if can_manage %}
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 bg-light p-2 rounded">
+                    <form method="post" action="{% url 'update_deadline' a.id %}" class="d-flex flex-wrap gap-2 align-items-center">
+                        {% csrf_token %}
+                        <span class="small text-muted">تغییر مهلت:</span>
+                        <input type="datetime-local" name="deadline" value="{{ a.deadline|date:'Y-m-d\TH:i' }}" class="form-control form-control-sm" style="max-width: 210px;" required>
+                        <button type="submit" class="btn btn-sm btn-outline-primary">ذخیره زمان</button>
+                    </form>
+
+                    <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#submissions-{{ a.id }}">
+                        مشاهده دانشجویان ارسال‌کننده ({{ a.submissions.count }} نفر)
+                    </button>
+                </div>
+
+                <div class="collapse mt-3" id="submissions-{{ a.id }}">
+                    <ul class="list-unstyled mb-0 small">
+                    {% for sub in a.submissions.all %}
+                        <li class="border-top pt-2 mt-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span>
+                                    <strong>{{ sub.student.full_name|default:sub.student.username }}</strong> -
+                                    <a href="{{ sub.file.url }}" target="_blank">دانلود پاسخ</a>
+                                </span>
+                                {% if sub.score is not None %}
+                                    <span class="badge bg-success">نمره ثبت‌شده: {{ sub.score }}</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">در انتظار نمره</span>
+                                {% endif %}
+                            </div>
+                            <form method="post" action="{% url 'grade_submission' sub.id %}" class="d-flex gap-1">
+                                {% csrf_token %}
+                                <input type="number" step="0.25" max="{{ a.max_score }}" name="score" value="{{ sub.score|default:'' }}" class="form-control form-control-sm" style="width:85px;" placeholder="نمره" required>
+                                <input type="text" name="feedback" value="{{ sub.feedback }}" class="form-control form-control-sm" placeholder="توضیح یا بازخورد (اختیاری)">
+                                <button type="submit" class="btn btn-sm btn-success text-nowrap">
+                                    {% if sub.score is not None %}ویرایش نمره{% else %}ثبت نمره{% endif %}
+                                </button>
+                            </form>
+                        </li>
+                    {% empty %}
+                        <li class="text-muted text-center py-2">هنوز هیچ دانشجویی پاسخی برای این تمرین ارسال نکرده است.</li>
+                    {% endfor %}
+                    </ul>
+                </div>
+
+                {% else %}
+                    {% for sub in a.submissions.all %}
+                        {% if sub.student == user %}
+                        <div class="alert alert-success py-1 px-2 small mb-2">
+                            پاسخ شما ارسال شده است.
+                            {% if sub.score is not None %}
+                                <strong>نمره: {{ sub.score }} از {{ a.max_score }}</strong>
+                                {% if sub.feedback %} — بازخورد استاد: {{ sub.feedback }}{% endif %}
+                            {% else %}
+                                (در انتظار نمره‌دهی استاد)
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if not a.is_expired %}
+                    <form method="post" action="{% url 'submit_assignment' a.id %}" enctype="multipart/form-data" class="d-flex gap-2">
+                        {% csrf_token %}
+                        <input type="file" name="file" class="form-control form-control-sm" required>
+                        <button type="submit" class="btn btn-sm btn-success">ارسال</button>
+                    </form>
+                    {% else %}
+                    <span class="badge bg-danger">مهلت ارسال تمام شده است</span>
+                    {% endif %}
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">تمرینی تعریف نشده است.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- تب ۳: نمرات میانترم و پایانترم -->
+    <div class="tab-pane fade {% if active_tab == 'exams' %}show active{% endif %}" id="exams-pane" role="tabpanel">
+        <div class="card border-0 shadow-sm p-3">
+            <h5 class="fw-bold mb-3">نمرات میانترم و پایانترم</h5>
+
+            {% if can_manage %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>نام دانشجو</th>
+                            <th>نمره میانترم</th>
+                            <th>نمره پایانترم</th>
+                            <th>جمع کل</th>
+                            <th>ثبت</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in exam_rows %}
+                        <tr>
+                            <td class="fw-semibold">{{ row.student.full_name|default:row.student.username }}</td>
+                            <td colspan="4">
+                                <form method="post" action="{% url 'save_exam_grade' course.id row.student.id %}" class="row g-2 align-items-center">
+                                    {% csrf_token %}
+                                    <div class="col-md-3">
+                                        <input type="number" step="0.25" min="0" max="20" name="midterm_score"
+                                               value="{{ row.grade.midterm_score|default:'' }}"
+                                               class="form-control form-control-sm" placeholder="مثلاً 7.5">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="number" step="0.25" min="0" max="20" name="final_score"
+                                               value="{{ row.grade.final_score|default:'' }}"
+                                               class="form-control form-control-sm" placeholder="مثلاً 11.5">
+                                    </div>
+                                    <div class="col-md-3">
+                                        {% if row.grade and row.grade.total_score is not None %}
+                                            <span class="badge bg-success fs-6">{{ row.grade.total_score }}</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">ثبت نشده</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button type="submit" class="btn btn-sm btn-success w-100">ذخیره نمره</button>
+                                    </div>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">هنوز دانشجویی عضو این کلاس نشده است.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% else %}
+            <div class="row g-3 text-center">
+                <div class="col-md-4">
+                    <div class="p-3 rounded-4 bg-light border">
+                        <div class="text-muted small mb-1">نمره میانترم</div>
+                        <div class="fs-3 fw-bold text-primary">
+                            {{ my_exam_grade.midterm_score|default:"ثبت نشده" }}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="p-3 rounded-4 bg-light border">
+                        <div class="text-muted small mb-1">نمره پایانترم</div>
+                        <div class="fs-3 fw-bold text-primary">
+                            {{ my_exam_grade.final_score|default:"ثبت نشده" }}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="p-3 rounded-4 bg-success-subtle border">
+                        <div class="text-muted small mb-1">جمع کل امتحانات</div>
+                        <div class="fs-3 fw-bold text-success">
+                            {% if my_exam_grade and my_exam_grade.total_score is not None %}
+                                {{ my_exam_grade.total_score }}
+                            {% else %}
+                                ثبت نشده
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- تب ۴: چت خصوصی با استاد -->
+    <div class="tab-pane fade {% if active_tab == 'chat' %}show active{% endif %}" id="chat-pane" role="tabpanel">
+        <div class="card border-0 shadow-sm p-3">
+            <h5 class="fw-bold mb-3">
+                {% if can_manage %}گفت‌وگو با دانشجویان{% else %}چت مستقیم با استاد {{ course.teacher.full_name|default:course.teacher.username }}{% endif %}
+            </h5>
+
+            <div class="row g-3">
+                {% if can_manage %}
+                <div class="col-md-4">
+                    <div class="list-group">
+                        {% for st in students %}
+                        <a href="{% url 'course_detail' course.id %}?tab=chat&chat_student={{ st.id }}"
+                           class="list-group-item list-group-item-action {% if selected_chat_student and selected_chat_student.id == st.id %}active{% endif %}">
+                            <div class="fw-semibold">{{ st.full_name|default:st.username }}</div>
+                            <small class="opacity-75">{{ st.national_code|default:st.login_code }}</small>
+                        </a>
+                        {% empty %}
+                        <div class="text-muted small p-2">هنوز دانشجویی در کلاس نیست.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="{% if can_manage %}col-md-8{% else %}col-12{% endif %}">
+                    {% if not can_manage or selected_chat_student %}
+                    <div class="chat-box mb-3" id="chatBox">
+                        {% for msg in chat_messages %}
+                        <div class="chat-bubble {% if msg.sender == user %}mine{% else %}theirs{% endif %}">
+                            <div class="small fw-bold mb-1 opacity-75">
+                                {% if msg.sender == user %}شما{% else %}{{ msg.sender.full_name|default:msg.sender.username }}{% endif %}
+                            </div>
+                            <div>{{ msg.text }}</div>
+                            <div class="text-end mt-1" style="font-size: 0.7rem; opacity: 0.7;">
+                                {{ msg.created_at|date:"H:i - Y/m/d" }}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center text-muted my-auto small">
+                            هنوز پیامی ردوبدل نشده است. اولین پیام را ارسال کنید!
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <form method="post" action="{% url 'send_course_message' course.id %}" class="d-flex gap-2">
+                        {% csrf_token %}
+                        {% if can_manage %}
+                            <input type="hidden" name="student_id" value="{{ selected_chat_student.id }}">
+                        {% endif %}
+                        <input type="text" name="text" class="form-control" placeholder="پیام خود را بنویسید..." required>
+                        <button type="submit" class="btn btn-primary px-4">ارسال</button>
+                    </form>
+                    {% else %}
+                    <div class="text-muted text-center py-5">یک دانشجو را از لیست انتخاب کنید تا پیام‌ها نمایش داده شوند.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تب ۵: دانشجویان کلاس -->
+    <div class="tab-pane fade {% if active_tab == 'students' %}show active{% endif %}" id="students-pane" role="tabpanel">
+        <div class="card border-0 shadow-sm p-3">
+            <h5 class="fw-bold mb-3">لیست دانشجویان عضو کلاس ({{ students_count }} نفر)</h5>
+
+            {% if can_manage %}
+            <form method="post" action="{% url 'add_student_by_national_code' course.id %}" class="mb-4 p-3 bg-light rounded">
+                {% csrf_token %}
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-9">
+                        <input type="text" name="national_code" maxlength="10" class="form-control form-control-sm" placeholder="کد ملی ۱۰ رقمی دانشجو را برای افزودن به کلاس وارد کنید" dir="ltr" required>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">+ افزودن دانشجو به کلاس</button>
+                    </div>
+                </div>
+            </form>
+            {% endif %}
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>عکس</th>
+                            <th>نام و نام خانوادگی</th>
+                            {% if can_manage %}
+                            <th>کد ملی</th>
+                            <th>شناسنامه</th>
+                            <th class="text-end">عملیات</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for st in students %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>
+                                {% if st.personal_photo %}
+                                    <a href="{{ st.personal_photo.url }}" target="_blank">
+                                        <img src="{{ st.personal_photo.url }}" alt="عکس" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                                    </a>
+                                {% else %}
+                                    <span class="badge bg-secondary">ندارد</span>
+                                {% endif %}
+                            </td>
+                            <td class="fw-semibold">{{ st.full_name|default:st.username }}</td>
+                            {% if can_manage %}
+                            <td><span class="badge bg-light text-dark border">{{ st.national_code|default:st.login_code }}</span></td>
+                            <td>
+                                {% if st.birth_certificate_photo %}
+                                    <a href="{{ st.birth_certificate_photo.url }}" target="_blank" class="btn btn-sm btn-outline-primary py-0">مشاهده شناسنامه</a>
+                                {% else %}
+                                    <span class="text-muted small">بارگذاری نشده</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <form method="post" action="{% url 'remove_student' course.id st.id %}" class="d-inline" onsubmit="return confirm('آیا از حذف این دانشجو از کلاس مطمئن هستید؟');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">حذف از کلاس</button>
+                                </form>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-3">هنوز هیچ دانشجویی عضو این کلاس نشده است.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- تب ۶: حضور و غیاب ردیفی پشت سر هم -->
+    <div class="tab-pane fade {% if active_tab == 'attendance' %}show active{% endif %}" id="attendance-pane" role="tabpanel">
+        <div class="card border-0 shadow-sm p-3">
+            <h5 class="fw-bold mb-3">دفتر حضور و غیاب کلاس (ردیفی)</h5>
+
+            {% if can_manage %}
+            <form method="post" action="{% url 'create_attendance_session' course.id %}" class="mb-4 p-3 bg-light rounded">
+                {% csrf_token %}
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-9">
+                        <input type="text" name="title" class="form-control form-control-sm" placeholder="عنوان جلسه جدید (مثلاً: جلسه ۱)" required>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">+ افزودن ستون جلسه جدید</button>
+                    </div>
+                </div>
+            </form>
+
+            {% if students and sessions_ordered %}
+            <form method="post" action="{% url 'save_all_attendance' course.id %}">
+                {% csrf_token %}
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle text-center mb-3">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-start" style="min-width: 170px;">نام دانشجو</th>
+                                {% for s in sessions_ordered %}
+                                <th style="min-width: 95px;">
+                                    <div>{{ s.title }}</div>
+                                    <small class="text-muted fw-normal">{{ s.started_at|date:"m/d" }}</small>
+                                </th>
+                                {% endfor %}
+                                <th>حاضر</th>
+                                <th>غایب</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in attendance_matrix %}
+                            <tr>
+                                <td class="text-start fw-semibold">
+                                    {{ row.student.full_name|default:row.student.username }}
+                                    <div class="small text-muted">{{ row.student.national_code|default:row.student.login_code }}</div>
+                                </td>
+                                {% for cell in row.cells %}
+                                <td>
+                                    <input class="form-check-input" type="checkbox"
+                                           name="att_{{ cell.session.id }}_{{ row.student.id }}"
+                                           style="width: 1.25em; height: 1.25em; cursor: pointer;"
+                                           {% if cell.status %}checked{% endif %}>
+                                </td>
+                                {% endfor %}
+                                <td><span class="badge bg-success">{{ row.present_count }}</span></td>
+                                <td><span class="badge bg-danger">{{ row.absent_count }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <button type="submit" class="btn btn-success px-4">ذخیره کل حضور و غیاب</button>
+            </form>
+            {% else %}
+                <p class="text-muted text-center py-3 mb-0">برای نمایش جدول ردیفی، حداقل یک دانشجو و یک جلسه باید وجود داشته باشد.</p>
+            {% endif %}
+
+            {% else %}
+            {% if my_attendance_row and sessions_ordered %}
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <span class="badge bg-success p-2">مجموع حضور: {{ my_attendance_row.present_count }} جلسه</span>
+                <span class="badge bg-danger p-2">مجموع غیبت: {{ my_attendance_row.absent_count }} جلسه</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle text-center mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            {% for cell in my_attendance_row.cells %}
+                            <th style="min-width: 100px;">
+                                <div>{{ cell.session.title }}</div>
+                                <small class="text-muted fw-normal">{{ cell.session.started_at|date:"m/d" }}</small>
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            {% for cell in my_attendance_row.cells %}
+                            <td>
+                                {% if cell.status is True %}
+                                    <span class="badge bg-success">حاضر</span>
+                                {% elif cell.status is False %}
+                                    <span class="badge bg-danger">غایب</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">ثبت نشده</span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <p class="text-muted text-center py-3 mb-0">هنوز جلسه‌ای ثبت نشده است.</p>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const chatBox = document.getElementById('chatBox');
+    if (chatBox) {
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+</script>
+{% endblock %}

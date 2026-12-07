@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block auth_content %}
+<div class="mx-auto w-100" style="max-width: 440px;">
+    <div class="card p-4 p-md-5 text-center">
+        <div class="brand-badge mx-auto mb-3" style="width: 58px; height: 58px; font-size: 1.6rem;">
+            <i class="bi bi-mortarboard-fill"></i>
+        </div>
+        <h3 class="fw-bold text-heading mb-1">سامانه آموزشی استادیار</h3>
+        <p class="text-muted small mb-4">برای ورود به پنل، کد ملی ۱۰ رقمی خود را وارد کنید</p>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3 text-start">
+                <label class="form-label small text-muted">کد ملی / کد ورود</label>
+                <input type="text" name="login_code" maxlength="15"
+                       class="form-control form-control-lg text-center"
+                       placeholder="0012345678" dir="ltr" required autofocus>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg btn-pill w-100 mt-2">
+                ورود به داشبورد <i class="bi bi-arrow-left ms-1"></i>
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
